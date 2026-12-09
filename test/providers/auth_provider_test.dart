@@ -1,42 +1,125 @@
-import 'package:flutter/material.dart';
+import 'dart:async';
+import 'dart:io';
+
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mockito/annotations.dart';
-import 'package:mockito/mockito.dart';
-import 'package:provider/provider.dart';
-import 'package:supabase_auth_ui/supabase_auth_ui.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:gather/providers/auth_provider.dart';
+import 'package:global_configuration/global_configuration.dart';
 import 'package:google_sign_in/google_sign_in.dart';
-import 'package:mockito/mockito.dart';
-// Import your SignInProvider class
-import 'package:gather/providers/auth_provider.dart'; // Update with the correct path
-// import '../mock_classes.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
-import 'database_provider_test.dart';
+class FakeThrowingGoogleSignIn extends Fake implements GoogleSignIn {
+  @override
+  Future<GoogleSignInAccount?> signIn() async {
+    throw PlatformException(
+      code: 'sign_in_failed',
+      message: 'com.google.android.gms.common.api.ApiException: 10:',
+    );
+  }
+}
 
-// Create a mock class for SupabaseClient
-// class MockSupabaseClient extends Mock implements SupabaseClient {}
+class FakeUser extends Fake implements User {
+  @override
+  final String id;
 
-// class MockGoogleSignIn extends Mock implements GoogleSignIn {}
+  FakeUser(this.id);
+}
 
-@GenerateNiceMocks(
-    [MockSpec<SupabaseClient>(), MockSpec<GoTrueClient>(), MockSpec<Session>()])
-import 'auth_provider_test.mocks.dart';
+class FakeSession extends Fake implements Session {
+  @override
+  final User user;
+
+  FakeSession({String userId = 'oauth-user-1'}) : user = FakeUser(userId);
+}
+
+class FakeGoTrueClient extends Fake implements GoTrueClient {
+  Session? sessionToReturn;
+  Stream<AuthState> authStateStream = const Stream<AuthState>.empty();
+  String? lastPhoneNumber;
+  OtpChannel? lastChannel;
+  String? lastOAuthRedirectTo;
+  Uri? lastCallbackUri;
+  Exception? otpExceptionToThrow;
+  bool signOutCalled = false;
+
+  @override
+  Session? get currentSession => sessionToReturn;
+
+  @override
+  Stream<AuthState> get onAuthStateChange => authStateStream;
+
+  @override
+  Future<void> signInWithOtp({
+    String? email,
+    String? phone,
+    String? emailRedirectTo,
+    bool? shouldCreateUser,
+    Map<String, dynamic>? data,
+    String? captchaToken,
+    OtpChannel channel = OtpChannel.sms,
+  }) async {
+    if (otpExceptionToThrow != null) {
+      throw otpExceptionToThrow!;
+    }
+    lastPhoneNumber = phone;
+    lastChannel = channel;
+  }
+
+  @override
+  Future<OAuthResponse> getOAuthSignInUrl({
+    required OAuthProvider provider,
+    String? redirectTo,
+    String? scopes,
+    Map<String, String>? queryParams,
+  }) async {
+    lastOAuthRedirectTo = redirectTo;
+    return OAuthResponse(
+      provider: provider,
+      url:
+          'https://vwwzykqgdagcnccwdkdv.supabase.co/auth/v1/authorize?provider=google&redirect_to=$redirectTo',
+    );
+  }
+
+  @override
+  Future<AuthSessionUrlResponse> getSessionFromUrl(
+    Uri originUrl, {
+    bool storeSession = true,
+  }) async {
+    lastCallbackUri = originUrl;
+    return AuthSessionUrlResponse(
+      session: FakeSession(userId: 'google-user-123'),
+      redirectType: null,
+    );
+  }
+
+  @override
+  Future<void> signOut({SignOutScope scope = SignOutScope.local}) async {
+    signOutCalled = true;
+  }
+}
+
+class FakeSupabaseClient extends Fake implements SupabaseClient {
+  final FakeGoTrueClient fakeAuth;
+
+  FakeSupabaseClient(this.fakeAuth);
+
+  @override
+  GoTrueClient get auth => fakeAuth;
+}
 
 void main() {
-  late MockSupabaseClient mockSupabaseClient;
-  late MockGoTrueClient mockGoTrueClient;
+  late FakeGoTrueClient fakeGoTrueClient;
+  late FakeSupabaseClient fakeSupabaseClient;
   late SignInProvider signInProvider;
-  late MockSession mockSession;
 
   setUp(() {
-    mockSupabaseClient = MockSupabaseClient();
-    mockGoTrueClient = MockGoTrueClient();
-    mockSession = MockSession();
-    signInProvider = SignInProvider(mockSupabaseClient);
+    fakeGoTrueClient = FakeGoTrueClient();
+    fakeSupabaseClient = FakeSupabaseClient(fakeGoTrueClient);
+    signInProvider = SignInProvider(fakeSupabaseClient);
   });
 
   group('SignInProvider', () {
-    test('initial values are set correctly', () async {
+    test('initial values are set correctly', () {
       expect(signInProvider.isLoggedIn, false);
       expect(signInProvider.userId, '');
       expect(signInProvider.otpValue, '');
@@ -46,90 +129,173 @@ void main() {
         () async {
       const phoneNumber = '1234567890';
 
-      when(mockSupabaseClient.auth.signInWithOtp(
-        phone: phoneNumber,
-        channel: OtpChannel.sms,
-      )).thenAnswer((_) async => Future.value());
+      final result = await signInProvider.signInWithPhoneNumber(phoneNumber);
 
-      await signInProvider.signInWithPhoneNumber(phoneNumber);
-
+      expect(result, isTrue);
+      expect(fakeGoTrueClient.lastPhoneNumber, phoneNumber);
+      expect(fakeGoTrueClient.lastChannel, OtpChannel.sms);
       expect(signInProvider.isLoggedIn, false);
       expect(signInProvider.userId, '');
     });
 
     test('signing out', () async {
-      when(mockSupabaseClient.auth).thenReturn(mockGoTrueClient);
-      when(mockGoTrueClient.onAuthStateChange).thenAnswer((_) {
-        return Stream.value(AuthState(AuthChangeEvent.signedOut, mockSession));
-      });
-      when(mockGoTrueClient.signOut()).thenAnswer((_) async => Future.value());
+      fakeGoTrueClient.authStateStream =
+          Stream.value(AuthState(AuthChangeEvent.signedOut, FakeSession()));
+
       await signInProvider.signOut();
+
+      expect(fakeGoTrueClient.signOutCalled, isTrue);
       expect(signInProvider.isLoggedIn, isFalse);
     });
 
-//     test('verifyOtp updates userId and isLoggedIn', () async {
-//       const phoneNumber = '1234567890';
-//       const otp = '123456';
+    test('loopback OAuth exchanges PKCE code and closes browser', () async {
+      var browserClosed = false;
+      Uri? launchedUri;
+      final provider = SignInProvider(
+        fakeSupabaseClient,
+        launchOAuthUrl: (uri) async {
+          launchedUri = uri;
+          final redirectUri =
+              Uri.parse(uri.queryParameters['redirect_to']!);
+          final client = HttpClient();
+          final req = await client.getUrl(
+            Uri.parse('http://127.0.0.1:${redirectUri.port}/?code=pkce_test_code'),
+          );
+          final res = await req.close();
+          expect(res.statusCode, HttpStatus.ok);
+          client.close();
+          return true;
+        },
+        closeInAppBrowser: () async {
+          browserClosed = true;
+        },
+      );
 
-//       signInProvider.updateOtpValue(otp);
-//       when(mockSupabaseClient.auth.verifyOTP(
-//         phone: phoneNumber,
-//         token: otp,
-//         type: OtpType.sms,
-//       )).thenAnswer((_) async => AuthResponse(user: User(id: 'user-id', appMetadata: {})));
+      final userId = await provider.signInWithLoopbackOAuth(port: 0);
 
-//       await signInProvider.signInWithPhoneNumber(phoneNumber);
-//       await signInProvider.verifyOtp(otp);
+      expect(userId, 'google-user-123');
+      expect(provider.isLoggedIn, isTrue);
+      expect(browserClosed, isTrue);
+      expect(launchedUri, isNotNull);
+      expect(fakeGoTrueClient.lastCallbackUri?.queryParameters['code'],
+          'pkce_test_code');
+    });
 
-//       expect(signInProvider.isLoggedIn, true);
-//       expect(signInProvider.userId, 'user-id');
-//     });
+    test('loopback OAuth can be cancelled cleanly', () async {
+      final provider = SignInProvider(
+        fakeSupabaseClient,
+        launchOAuthUrl: (_) async => true,
+        closeInAppBrowser: () async {},
+      );
 
-//     test('signOut updates isLoggedIn to false', () async {
-//       signInProvider.signInWithPhoneNumber('1234567890');
-//       signInProvider.verifyOtp('123456');
+      final future = provider.signInWithLoopbackOAuth(port: 0);
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      provider.cancelPendingOAuth();
 
-//       await signInProvider.signOut();
+      await expectLater(future, throwsA(isA<OAuthCancelledException>()));
+      expect(provider.isLoggedIn, isFalse);
+      expect(provider.errorMessage, isNull);
+    });
 
-//       expect(signInProvider.isLoggedIn, false);
-//       expect(signInProvider.userId, '');
-//     });
+    test(
+        'loopback OAuth ignores false return when Safari closes after sign-in',
+        () async {
+      final closeCompleter = Completer<void>();
+      final provider = SignInProvider(
+        fakeSupabaseClient,
+        launchOAuthUrl: (uri) async {
+          final redirectUri = Uri.parse(uri.queryParameters['redirect_to']!);
+          final client = HttpClient();
+          final req = await client.getUrl(
+            Uri.parse(
+                'http://127.0.0.1:${redirectUri.port}/?code=ios_dismiss_code'),
+          );
+          await req.close();
+          client.close();
+          await closeCompleter.future;
+          // Simulates url_launcher_ios returning false (InAppLoadResult.dismissed).
+          return false;
+        },
+        closeInAppBrowser: () async {
+          if (!closeCompleter.isCompleted) closeCompleter.complete();
+        },
+      );
 
-//     test('updateOtpValue updates otpValue', () {
-//       const otp = '123456';
-//       signInProvider.updateOtpValue(otp);
+      final userId = await provider.signInWithLoopbackOAuth(port: 0);
 
-//       expect(signInProvider.otpValue, otp);
-//     });
+      expect(userId, 'google-user-123');
+      expect(provider.isLoggedIn, isTrue);
+      expect(provider.errorMessage, isNull);
+    });
 
-//     test('signInWithGoogle updates userId and isLoggedIn', () async {
-//       final mockGoogleSignIn = MockGoogleSignIn();
-//       const idToken = 'mock-id-token';
-//       const accessToken = 'mock-access-token';
+    test('loopback OAuth treats Safari dismissal before login as cancelled',
+        () async {
+      final provider = SignInProvider(
+        fakeSupabaseClient,
+        launchOAuthUrl: (_) async => false,
+        closeInAppBrowser: () async {},
+      );
 
-//       final mockGoogleUser  = GoogleSignInAccount(
-//         id: 'mock-id',
-//         displayName: 'Mock User',
-//         email: 'mockuser@example.com',
-//         photoUrl: 'http://example.com/photo.jpg',
-//       );
+      await expectLater(
+        provider.signInWithLoopbackOAuth(port: 0),
+        throwsA(isA<OAuthCancelledException>()),
+      );
+      expect(provider.isLoggedIn, isFalse);
+      expect(provider.errorMessage, isNull);
+    });
 
-//       when(mockGoogleSignIn.signIn()).thenAnswer((_) async => mockGoogleUser );
-//       when(mockGoogleSignIn.authentication).thenAnswer((_) async => GoogleSignInAuthentication(
-//         accessToken: accessToken,
-//         idToken: idToken,
-//       ));
+    test('signInWithPhoneNumber translates Twilio 20003 account inactive error',
+        () async {
+      fakeGoTrueClient.otpExceptionToThrow = AuthException(
+        'Error sending confirmation OTP to provider: account AC9525 with status 4 is not active https://www.twilio.com/docs/errors/20003',
+      );
 
-//       when(mockSupabaseClient.auth.signInWithIdToken(
-//         provider: anyNamed('provider'),
-//         idToken: idToken,
-//         accessToken: accessToken,
-//       )).thenAnswer((_) async => AuthResponse(user: User(id: 'user-id')));
+      final result = await signInProvider.signInWithPhoneNumber('+917012941770');
 
-//       await signInProvider.signInWithGoogle();
+      expect(result, isFalse);
+      expect(
+        signInProvider.errorMessage,
+        contains('SMS OTP is temporarily unavailable'),
+      );
+    });
 
-//       expect(signInProvider.isLogged in, true);
-//       expect(signInProvider.userId, 'user-id');
-//     });
+    test(
+        'Android Google Sign-In falls back to loopback OAuth on signing failure',
+        () async {
+      GlobalConfiguration().loadFromMap(<String, dynamic>{
+        'SUPABASE_GOOGLE_AUTH_WEB_CLIENT_ID': 'test-web-client-id',
+      });
+
+      final provider = SignInProvider(
+        fakeSupabaseClient,
+        createGoogleSignIn: ({clientId, serverClientId}) =>
+            FakeThrowingGoogleSignIn(),
+        launchOAuthUrl: (uri) async {
+          final redirectUri = Uri.parse(uri.queryParameters['redirect_to']!);
+          final client = HttpClient();
+          final req = await client.getUrl(
+            Uri.parse(
+                'http://127.0.0.1:${redirectUri.port}/?code=android_fallback_code'),
+          );
+          await req.close();
+          client.close();
+          return true;
+        },
+        closeInAppBrowser: () async {},
+      );
+
+      final userId = await provider.signInWithGoogleForPlatform(
+        isIos: false,
+        isAndroid: true,
+        loopbackPort: 0,
+      );
+
+      expect(userId, 'google-user-123');
+      expect(provider.isLoggedIn, isTrue);
+      expect(
+        fakeGoTrueClient.lastCallbackUri?.queryParameters['code'],
+        'android_fallback_code',
+      );
+    });
   });
 }

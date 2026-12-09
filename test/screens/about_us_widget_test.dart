@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:gather/components/appbar_widget.dart';
-import 'package:gather/screens/about_us_widget.dart'; // Adjust the import based on your file structure
+import 'package:gather/screens/about_us_widget.dart';
 
 void main() {
   testWidgets('AboutUsPage has correct structure', (WidgetTester tester) async {

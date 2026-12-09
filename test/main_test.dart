@@ -2,10 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:gather/providers/auth_provider.dart';
-import 'package:gather/routes/app_routes.dart';
-import 'package:gather/main.dart'; // Replace with the actual file path
+import 'package:gather/main.dart';
 import 'mock_classes.dart';
-import 'package:mockito/mockito.dart';
 
 void main() {
   testWidgets('GatherApp initializes with correct initial route',

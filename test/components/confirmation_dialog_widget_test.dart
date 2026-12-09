@@ -10,8 +10,6 @@ void main() {
     String question = 'Are you sure you want to proceed?';
     String cancelButtonText = 'Cancel';
     String confirmButtonText = 'Confirm';
-    bool isConfirmed = false;
-    bool isCanceled = false;
 
     // Act
     await tester.pumpWidget(
@@ -27,12 +25,8 @@ void main() {
                     question: question,
                     cancelButtonText: cancelButtonText,
                     confirmButtonText: confirmButtonText,
-                    onCancel: () {
-                      isCanceled = true;
-                    },
-                    onConfirm: () {
-                      isConfirmed = true;
-                    },
+                    onCancel: () {},
+                    onConfirm: () {},
                   );
                 },
                 child: Text('Show Dialog'),
@@ -60,7 +54,6 @@ void main() {
     String cancelButtonText = 'Cancel';
     String confirmButtonText = 'Confirm';
     bool isCanceled = false;
-    bool isConfirmed = false;
 
     // Act
     await tester.pumpWidget(
@@ -79,9 +72,7 @@ void main() {
                     onCancel: () {
                       isCanceled = true;
                     },
-                    onConfirm: () {
-                      isConfirmed = true;
-                    },
+                    onConfirm: () {},
                   );
                 },
                 child: Text('Show Dialog'),
@@ -111,7 +102,6 @@ void main() {
     String cancelButtonText = 'Cancel';
     String confirmButtonText = 'Confirm';
     bool isConfirmed = false;
-    bool isCanceled = false;
 
     // Act
     await tester.pumpWidget(
@@ -127,9 +117,7 @@ void main() {
                     question: question,
                     cancelButtonText: cancelButtonText,
                     confirmButtonText: confirmButtonText,
-                    onCancel: () {
-                      isCanceled = true;
-                    },
+                    onCancel: () {},
                     onConfirm: () {
                       isConfirmed = true;
                     },

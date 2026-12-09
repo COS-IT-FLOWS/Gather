@@ -1,11 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:gather/screens/home_page_widget.dart';
-import 'package:mockito/mockito.dart';
 import 'package:provider/provider.dart';
 import 'package:gather/providers/auth_provider.dart';
-import 'package:gather/screens/otp_input_widget.dart'; // Replace with the actual file path
-import '../mock_classes.dart'; // Import the mock classes
+import 'package:gather/screens/otp_input_widget.dart';
+import '../mock_classes.dart';
 
 void main() {
   testWidgets('OtpInputWidget test with Mockito', (WidgetTester tester) async {

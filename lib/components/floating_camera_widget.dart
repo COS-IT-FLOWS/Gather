@@ -1,8 +1,5 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
-import 'package:flutterflow_ui/flutterflow_ui.dart';
-import 'package:image_picker/image_picker.dart';
+import 'package:gather/theme/app_theme.dart';
 
 class FloatingCameraWidget extends StatefulWidget {
   @override
@@ -12,25 +9,22 @@ class FloatingCameraWidget extends StatefulWidget {
 class FloatingCameraWidgetState extends State<FloatingCameraWidget> {
   @override
   Widget build(BuildContext context) {
-    return ElevatedButton(
+    return FloatingActionButton.extended(
       onPressed: () {
         Navigator.pushNamed(context, '/eventreport');
       },
-      style: ElevatedButton.styleFrom(
-          backgroundColor: FlutterFlowTheme.of(context).secondary,
-          shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(15),
-              side: BorderSide(color: FlutterFlowTheme.of(context).secondary))),
-      // style: ButtonStyle(
-
-      //     backgroundColor: MaterialStateProperty.all<Color>(
-      //         FlutterFlowTheme.of(context).secondary)),
-      child: Text(
+      backgroundColor: GatherTheme.warning,
+      foregroundColor: Colors.white,
+      elevation: 4,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+      ),
+      icon: const Icon(Icons.warning_amber_rounded),
+      label: const Text(
         'Report Hazard',
         style: TextStyle(
-          fontSize: 18,
-          fontWeight: FontWeight.bold,
-          color: FlutterFlowTheme.of(context).primary,
+          fontSize: 15,
+          fontWeight: FontWeight.w600,
         ),
       ),
     );

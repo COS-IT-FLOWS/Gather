@@ -4,6 +4,8 @@
 	<dict>
 		<key>CFBundleDevelopmentRegion</key>
 		<string>$(DEVELOPMENT_LANGUAGE)</string>
+		<key>CFBundleDisplayName</key>
+		<string>Gather</string>
 		<key>CFBundleExecutable</key>
 		<string>$(EXECUTABLE_NAME)</string>
 		<key>CFBundleIdentifier</key>
@@ -22,6 +24,34 @@
 		<string>$(FLUTTER_BUILD_NUMBER)</string>
 		<key>LSRequiresIPhoneOS</key>
 		<true/>
+		<key>ITSAppUsesNonExemptEncryption</key>
+		<false/>
+		<key>NSAppTransportSecurity</key>
+		<dict>
+			<key>NSAllowsLocalNetworking</key>
+			<true/>
+		</dict>
+		<key>NSCameraUsageDescription</key>
+		<string>Gather needs camera access so you can capture photos when reporting extreme weather or hazard events.</string>
+		<key>NSPhotoLibraryUsageDescription</key>
+		<string>Gather needs photo library access so you can attach existing photos to hazard reports.</string>
+		<key>NSMicrophoneUsageDescription</key>
+		<string>Gather needs microphone access so you can record voice notes when reporting hazards.</string>
+		<key>NSLocationWhenInUseUsageDescription</key>
+		<string>Gather uses your location to tag observations and hazard reports accurately.</string>
+		<key>CFBundleURLTypes</key>
+		<array>
+			<dict>
+				<key>CFBundleTypeRole</key>
+				<string>Editor</string>
+				<key>CFBundleURLName</key>
+				<string>com.equinoct.gatherapp</string>
+				<key>CFBundleURLSchemes</key>
+				<array>
+					<string>com.equinoct.gatherapp</string>
+				</array>
+			</dict>
+		</array>
 		<key>UILaunchStoryboardName</key>
 		<string>LaunchScreen</string>
 		<key>UIMainStoryboardFile</key>
@@ -40,7 +70,7 @@
 			<string>UIInterfaceOrientationLandscapeRight</string>
 		</array>
 		<key>UIViewControllerBasedStatusBarAppearance</key>
-		<false/>
+		<true/>
 		<key>UIStatusBarHidden</key>
 		<false/>
 	</dict>

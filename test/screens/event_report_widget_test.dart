@@ -1,16 +1,11 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:gather/components/hazard_type_question.dart';
 import 'package:gather/providers/database_provider.dart';
-import 'package:image_picker/image_picker.dart';
-import 'package:mockito/mockito.dart';
 import 'package:provider/provider.dart';
 import 'package:global_configuration/global_configuration.dart';
-import 'package:gather/screens/event_report_widget.dart'; // Adjust the import based on your file structure
-import '../mock_classes.dart'; // Import your mock classes
-import 'package:flutterflow_ui/flutterflow_ui.dart';
-import 'package:gather/models/hazard_data_model.dart';
+import 'package:gather/screens/event_report_widget.dart';
+import '../mock_classes.dart';
+import 'package:gather/theme/app_theme.dart';
 
 void main() {
   final GlobalConfiguration configuration = GlobalConfiguration();
@@ -61,7 +56,7 @@ void main() {
     expect(find.text('Short description of hazard'), findsOneWidget);
     expect(find.byType(TextField), findsOneWidget);
     expect(find.text('Submit'), findsOneWidget);
-    expect(find.byType(FFButtonWidget), findsOneWidget);
+    expect(find.byType(GatherPrimaryButton), findsOneWidget);
   });
 
   testWidgets('EventReportWidget handles image selection',
@@ -178,10 +173,12 @@ void main() {
     );
 
     // Simulate taking a photo
-    await tester.tap(find.text('Open Camera'));
+    final cameraBtn = find.text('Open Camera');
+    await tester.ensureVisible(cameraBtn);
+    await tester.tap(cameraBtn);
     await tester.pumpAndSettle();
 
     // Verify that the image is added to the widget
-    expect(find.text('No images selected'), findsOneWidget);
+    expect(find.text('No images selected'), findsNothing);
   });
 }

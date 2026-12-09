@@ -1,5 +1,4 @@
 import 'package:flutter/foundation.dart';
-import 'package:provider/provider.dart';
 
 class ProfileProvider with ChangeNotifier {
   bool _isEditProfileDetails = false;
@@ -14,7 +13,6 @@ class ProfileProvider with ChangeNotifier {
   }
 
   void setStationIds(List stationIds) {
-    _stationIds = stationIds;
-    // notifyListeners();
+    _stationIds = List<dynamic>.from(stationIds);
   }
 }

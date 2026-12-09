@@ -10,7 +10,7 @@ void main() {
   testWidgets('Loading dialog is shown when logging in',
       (WidgetTester tester) async {
     // Create an instance of the AuthenticationModel
-    final authenticationModel = MockAuthenticationModel();
+    MockAuthenticationModel();
 
     // Build the app with the AuthenticationModel
     await tester.pumpWidget(

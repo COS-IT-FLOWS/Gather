@@ -1,19 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import 'package:provider/provider.dart';
 
 class DateTimeProvider with ChangeNotifier {
-  final DateTime initialDate = DateTime(2024, 5, 20);
-  final TimeOfDay initialTime = TimeOfDay(hour: 8, minute: 30);
+  DateTime initialDate = DateTime.now();
+  final TimeOfDay initialTime = const TimeOfDay(hour: 8, minute: 30);
   DateTime selectedDate = DateTime.now();
-  TimeOfDay selectedTime = TimeOfDay(hour: 8, minute: 30);
-
-  // DateTime get initialDate => _initialDate!;
-  // TimeOfDay get initialTime => _initialTime!;
-  // DateTime get selectedDate => _selectedDate!;
-  // TimeOfDay get selectedTime => _selectedTime!;
-  // DateTime get initialDate => _initialDate;
-  // TimeOfDay get initialTime => _initialTime;
+  TimeOfDay selectedTime = const TimeOfDay(hour: 8, minute: 30);
 
   void selectDate(DateTime date) {
     selectedDate = date;
@@ -25,31 +17,49 @@ class DateTimeProvider with ChangeNotifier {
     notifyListeners();
   }
 
+  void setNow() {
+    final now = DateTime.now();
+    selectedDate = now;
+    selectedTime = TimeOfDay.fromDateTime(now);
+    notifyListeners();
+  }
+
+  void resetToDefault() {
+    selectedDate = DateTime.now();
+    selectedTime = const TimeOfDay(hour: 8, minute: 30);
+    notifyListeners();
+  }
+
   String getDateString(DateTime date) {
     final dateFormatter = DateFormat('MMM d');
-    if (date != null) {
-      return dateFormatter.format(date).toString();
-    } else {
-      return '';
-    }
+    return dateFormatter.format(date);
+  }
+
+  String getFullDateString(DateTime date) {
+    final dateFormatter = DateFormat('EEE, MMM d, y');
+    return dateFormatter.format(date);
   }
 
   String getTimeString(TimeOfDay time) {
     final timeFormatter = DateFormat('hh:mm a');
-    DateTime today = DateTime.now();
-    DateTime selectedTime = DateTime(
+    final today = DateTime.now();
+    final formattedDate = DateTime(
       today.year,
       today.month,
       today.day,
       time.hour,
       time.minute,
     );
-    return timeFormatter.format(selectedTime).toString();
+    return timeFormatter.format(formattedDate);
   }
 
   DateTime getSelectedDateTime() {
-    DateTime _selectedDateTime = DateTime(selectedDate.year, selectedDate.month,
-        selectedDate.day, selectedTime.hour, selectedTime.minute);
-    return _selectedDateTime;
+    return DateTime(
+      selectedDate.year,
+      selectedDate.month,
+      selectedDate.day,
+      selectedTime.hour,
+      selectedTime.minute,
+    );
   }
 }

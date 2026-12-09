@@ -1,12 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:google_sign_in/google_sign_in.dart';
 import 'package:intl_phone_number_input/intl_phone_number_input.dart';
-import 'package:mockito/annotations.dart';
-import 'package:mockito/mockito.dart';
 import 'package:provider/provider.dart';
 import 'package:gather/providers/auth_provider.dart';
-import 'package:gather/screens/auth_widget.dart'; // Adjust the import as necessary
+import 'package:gather/screens/auth_widget.dart';
 import '../mock_classes.dart';
 
 // Mock class for SignInProvider
@@ -150,9 +147,10 @@ void main() {
             }),
       );
 
-      // Tap the Google sign-in button
+      // Tap the Phone sign-up button
       final signInButtonFinder = find.text('Sign Up with Phone');
       expect(signInButtonFinder, findsOneWidget);
+      await tester.ensureVisible(signInButtonFinder);
       await tester.tap(signInButtonFinder);
       await tester.pumpAndSettle();
       // expect(find.byType(AlertDialog), findsOneWidget);

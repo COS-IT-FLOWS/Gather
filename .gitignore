@@ -9,14 +9,10 @@
 .git.zip
 .git
 
-assets/cfg/**/*.json
-assets/cfg/**/*.yaml
+assets/cfg/app_settings.json
+assets/cfg/app_settings_v1.json
 
 supabase/**/*
-
-
-
-/assets/cfg/*.json
-
-ios/Runner/**/*
-android/app/src/main/res/**/*
+ios/Flutter/ephemeral/
+ios/Flutter/Generated.xcconfig
+ios/Pods/

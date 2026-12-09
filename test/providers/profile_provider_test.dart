@@ -1,7 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:provider/provider.dart';
-import 'package:flutter/material.dart';
-import 'package:gather/providers/profile_provider.dart'; // Adjust the import based on your file structure
+import 'package:gather/providers/profile_provider.dart';
 
 void main() {
   test('ProfileProvider initial state', () {

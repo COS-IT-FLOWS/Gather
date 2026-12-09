@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:image_picker/image_picker.dart';
-import 'package:gather/components/floating_camera_widget.dart'; // Adjust the import based on your file structure
+import 'package:gather/components/floating_camera_widget.dart';
 
 void main() {
   testWidgets('displays the Report Hazard button', (WidgetTester tester) async {

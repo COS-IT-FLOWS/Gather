@@ -54,6 +54,24 @@ Gather is a community weather data collection application. This app is developed
 
 - **User Friendly UI** : Simple, intuitive and comprehensible UI designed centering beginner level users from local communities.
 
+## UI Screenshots (Modern Redesign, iOS & Android Support)
+
+| Authentication & Sign In | Email Sign-In Sheet | Phone OTP Verification |
+| :---: | :---: | :---: |
+| ![Login Screen](./docs/screenshots/01_login_screen.png) | ![Email Sign-In](./docs/screenshots/02_email_signin_sheet.png) | ![OTP Verification](./docs/screenshots/03_otp_screen.png) |
+
+| Home Dashboard | Navigation Drawer | Observation Entry Sheet |
+| :---: | :---: | :---: |
+| ![Home Dashboard](./docs/screenshots/04_home_dashboard.png) | ![Navigation Drawer](./docs/screenshots/05_drawer_menu.png) | ![Rainfall Entry Sheet](./docs/screenshots/06_rainfall_entry_sheet.png) |
+
+| Extreme Weather / Hazard Report | Observer Profile | Notifications |
+| :---: | :---: | :---: |
+| ![Hazard Report](./docs/screenshots/07_hazard_report_screen.png) | ![User Profile](./docs/screenshots/08_profile_screen.png) | ![Notifications](./docs/screenshots/09_notifications_screen.png) |
+
+| Contact Us | About Us |
+| :---: | :---: |
+| ![Contact Us](./docs/screenshots/10_contact_us_screen.png) | ![About Us](./docs/screenshots/11_about_us_screen.png) |
+
 ## Tech Stack
 
 ![diagram](./gather.png)

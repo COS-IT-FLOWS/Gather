@@ -1,17 +1,14 @@
 import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:gather/components/appbar_widget.dart';
-import 'package:gather/models/hazard_data_model.dart';
-import 'package:gather/providers/database_provider.dart';
-import 'package:image_picker/image_picker.dart';
-// import 'package:record/record.dart';
-import 'package:flutterflow_ui/flutterflow_ui.dart';
-// import 'package:fluttertoast/fluttertoast.dart';
-import 'package:global_configuration/global_configuration.dart';
-import 'package:flutterflow_ui/flutterflow_ui.dart';
-
 import 'package:gather/components/audio_recorder.dart';
 import 'package:gather/components/hazard_type_question.dart';
+import 'package:gather/models/hazard_data_model.dart';
+import 'package:gather/providers/database_provider.dart';
+import 'package:gather/theme/app_theme.dart';
+import 'package:global_configuration/global_configuration.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
 class EventReportWidget extends StatefulWidget {
@@ -21,12 +18,17 @@ class EventReportWidget extends StatefulWidget {
   EventReportWidget({required this.picker, required this.config});
 
   @override
-  _EventReportWidgetState createState() => _EventReportWidgetState();
+  State<EventReportWidget> createState() => _EventReportWidgetState();
 }
 
 class _EventReportWidgetState extends State<EventReportWidget> {
-  List<File>? _pickedImages = [];
-  String? _savedAudioFilePath = '';
+  final List<File> _pickedImages = [];
+  String _savedAudioFilePath = '';
+  bool _isSubmitting = false;
+
+  final HazardDataModel hazardDataWriteModel = HazardDataModel(hazardType: '');
+  final TextEditingController hazardDescriptionController =
+      TextEditingController();
 
   void _updateSavedAudioFilePath(String filePath) {
     setState(() {
@@ -35,206 +37,372 @@ class _EventReportWidgetState extends State<EventReportWidget> {
   }
 
   Future<void> getImage() async {
-    // final Ipicker = ImagePicker();
     final pickedFiles = await widget.picker.pickMultiImage();
+    if (!mounted) return;
     setState(() {
-      if (pickedFiles != null) {
-        _pickedImages = pickedFiles.map((file) => File(file.path)).toList();
-      } else {
-        _pickedImages = [];
-      }
+      _pickedImages.addAll(pickedFiles.map((file) => File(file.path)));
     });
   }
 
   Future<void> takePhoto() async {
     final pickedFile =
         await widget.picker.pickImage(source: ImageSource.camera);
-    if (pickedFile != null) {
+    if (pickedFile != null && mounted) {
       setState(() {
-        _pickedImages!.add(File(pickedFile.path));
+        _pickedImages.add(File(pickedFile.path));
       });
     }
   }
 
   @override
-  HazardDataModel hazardDataWriteModel = HazardDataModel(hazardType: '');
-  final hazardDescriptionController = TextEditingController();
+  void dispose() {
+    hazardDescriptionController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    DatabaseProvider databaseProvider = context.read<DatabaseProvider>();
+    final databaseProvider = context.read<DatabaseProvider>();
+
     return Scaffold(
+      backgroundColor: GatherTheme.background,
       appBar: appBarWidget(context, 'Report Hazard'),
-      body: SingleChildScrollView(
-        padding: EdgeInsets.all(40.0),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.start,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            SizedBox(height: 20),
-            Text(
-                style: TextStyle(fontSize: 20),
-                'Report extreme weather phenomena such as floods, flash floods, landslides, heatwaves, etc.'),
-            SizedBox(height: 30),
-            HazardTypeQuestion(
-              onOptionSelected: (selectedOption) {
-                hazardDataWriteModel.hazardType = selectedOption;
-              },
-              config: widget.config,
-            ),
-            SizedBox(height: 30),
-            Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                mainAxisSize: MainAxisSize.max,
-                children: [
-                  ElevatedButton(
-                      key: Key('photo-upload'),
-                      style: ElevatedButton.styleFrom(
-                          minimumSize: Size(0, 50),
-                          shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(15),
-                              side: BorderSide(
-                                  color:
-                                      FlutterFlowTheme.of(context).secondary))),
-                      onPressed: () {
-                        getImage();
-                      },
-                      child: Center(
-                          child: Text(
-                              style: TextStyle(fontWeight: FontWeight.bold),
-                              'Upload Photo'))),
-                  ElevatedButton(
-                      key: Key('camera-upload'),
-                      style: ElevatedButton.styleFrom(
-                          minimumSize: Size(0, 50),
-                          shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(15),
-                              side: BorderSide(
-                                  color:
-                                      FlutterFlowTheme.of(context).secondary))),
-                      // onPressed: takePhoto,
-                      onPressed: () {
-                        takePhoto();
-                      },
-                      child: Center(
-                          child: Text(
-                              style: TextStyle(fontWeight: FontWeight.bold),
-                              'Open Camera'))),
-                ]),
-            SizedBox(height: 15),
-            Container(
-              constraints: BoxConstraints(minHeight: 100),
-              decoration: BoxDecoration(
+      body: SafeArea(
+        child: SingleChildScrollView(
+          child: GatherResponsiveContainer(
+            maxWidth: 720,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFFF7ED),
+                  borderRadius: BorderRadius.circular(18),
                   border: Border.all(
-                      color: FlutterFlowTheme.of(context).primary, width: 2),
-                  borderRadius: BorderRadius.circular(5)),
-              child: Center(
-                child: Wrap(children: [
-                  _pickedImages != null && _pickedImages!.isNotEmpty
-                      ? Column(
-                          children: [
-                            GridView.count(
-                                crossAxisCount: 3,
-                                childAspectRatio: 1,
-                                shrinkWrap: true,
-                                children: _pickedImages!.map((image) {
-                                  return Draggable(
-                                    feedback: Container(
-                                      width:
-                                          100, // set a fixed width for each image
-                                      height:
-                                          100, // set a fixed height for each image
-                                      child:
-                                          Image.file(image, fit: BoxFit.cover),
-                                    ),
-                                    child: Padding(
-                                      padding: const EdgeInsets.all(2),
-                                      child: Container(
-                                        // width:
-                                        //     100, // set a fixed width for each image
-                                        // height:
-                                        //     100, // set a fixed height for each image
-                                        child: Image.file(image,
-                                            fit: BoxFit.cover),
-                                      ),
-                                    ),
-                                    onDragEnd: (details) {
-                                      // Check if the image was dragged out of the screen
-
-                                      if (details.offset.dx >
-                                              MediaQuery.of(context)
-                                                  .size
-                                                  .width ||
-                                          details.offset.dx > 0 ||
-                                          details.offset.dy >
-                                              MediaQuery.of(context)
-                                                  .size
-                                                  .height ||
-                                          details.offset.dy > 0) {
-                                        // Remove the image from the list
-
-                                        setState(() {
-                                          _pickedImages!.remove(image);
-                                        });
-                                      }
-                                    },
-                                  );
-                                }).toList()),
-                            Text('Drag image out to remove')
-                          ],
-                        )
-                      : Text('No images selected')
-                ]),
-              ),
-            ),
-            SizedBox(height: 30),
-            VoiceRecorder(onSavedAudioFilePath: _updateSavedAudioFilePath),
-            SizedBox(height: 30),
-            Padding(
-              padding: const EdgeInsets.all(8.0),
-              child: TextField(
-                controller: hazardDescriptionController,
-                maxLines: null,
-                keyboardType: TextInputType.multiline,
-                decoration: InputDecoration(
-                  hintText: 'Short description of hazard',
+                    color: GatherTheme.warning.withValues(alpha: 0.3),
+                  ),
+                ),
+                child: const Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(
+                      Icons.warning_amber_rounded,
+                      color: GatherTheme.warning,
+                      size: 26,
+                    ),
+                    SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        'Report extreme weather phenomena such as floods, flash floods, landslides, heatwaves, etc.',
+                        style: TextStyle(
+                          fontSize: 14,
+                          height: 1.4,
+                          color: GatherTheme.textPrimary,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-            ),
-            SizedBox(height: 30),
-            Align(
-              alignment: AlignmentDirectional(0, 0),
-              child: FFButtonWidget(
-                key: Key('submit-report'),
-                onPressed: () async {
-                  hazardDataWriteModel.hazardDescription =
-                      hazardDescriptionController.text;
-                  final hazardId = await databaseProvider
-                      .insertHazardEventDataAndGetHazardId(
-                          hazardDataWriteModel);
-                  // final hazardId = await databaseProvider.readHazardId();
-                  bool ifFilesUploaded = await databaseProvider.uploadFiles(
-                      hazardId, _pickedImages, _savedAudioFilePath);
-                  if (ifFilesUploaded == true) {
-                    await showDialog<String>(
-                      context: context,
-                      builder: (BuildContext context) => AlertDialog(
-                        title: const Text('Data Submitted Successfully'),
-                        actions: <Widget>[
-                          TextButton(
-                            onPressed: () => Navigator.pop(context, 'OK'),
-                            child: const Text('OK'),
+              const SizedBox(height: 18),
+              Container(
+                padding: const EdgeInsets.all(18),
+                decoration: BoxDecoration(
+                  color: GatherTheme.surface,
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: GatherTheme.border),
+                ),
+                child: HazardTypeQuestion(
+                  onOptionSelected: (selectedOption) {
+                    hazardDataWriteModel.hazardType = selectedOption;
+                  },
+                  config: widget.config,
+                ),
+              ),
+              const SizedBox(height: 18),
+              Container(
+                padding: const EdgeInsets.all(18),
+                decoration: BoxDecoration(
+                  color: GatherTheme.surface,
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: GatherTheme.border),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const Text(
+                      'Photo Evidence',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                        color: GatherTheme.textPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            key: const Key('photo-upload'),
+                            style: OutlinedButton.styleFrom(
+                              minimumSize: const Size(0, 48),
+                              foregroundColor: GatherTheme.primary,
+                              side: const BorderSide(
+                                color: GatherTheme.primary,
+                                width: 1.5,
+                              ),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                            ),
+                            onPressed: getImage,
+                            icon: const Icon(Icons.photo_library_outlined,
+                                size: 20),
+                            label: const FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                'Upload Photo',
+                                style: TextStyle(fontWeight: FontWeight.w600),
+                              ),
+                            ),
                           ),
-                        ],
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            key: const Key('camera-upload'),
+                            style: OutlinedButton.styleFrom(
+                              minimumSize: const Size(0, 48),
+                              foregroundColor: GatherTheme.primary,
+                              side: const BorderSide(
+                                color: GatherTheme.primary,
+                                width: 1.5,
+                              ),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                            ),
+                            onPressed: takePhoto,
+                            icon: const Icon(Icons.camera_alt_outlined,
+                                size: 20),
+                            label: const FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                'Open Camera',
+                                style: TextStyle(fontWeight: FontWeight.w600),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 14),
+                    Container(
+                      constraints: const BoxConstraints(minHeight: 110),
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: GatherTheme.background,
+                        border: Border.all(color: GatherTheme.border),
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: _pickedImages.isNotEmpty
+                          ? GridView.builder(
+                              shrinkWrap: true,
+                              physics: const NeverScrollableScrollPhysics(),
+                              itemCount: _pickedImages.length,
+                              gridDelegate:
+                                  SliverGridDelegateWithFixedCrossAxisCount(
+                                crossAxisCount:
+                                    MediaQuery.sizeOf(context).width >= 600
+                                        ? 4
+                                        : 3,
+                                crossAxisSpacing: 8,
+                                mainAxisSpacing: 8,
+                              ),
+                              itemBuilder: (context, index) {
+                                final image = _pickedImages[index];
+                                return Stack(
+                                  fit: StackFit.expand,
+                                  children: [
+                                    ClipRRect(
+                                      borderRadius: BorderRadius.circular(10),
+                                      child: Image.file(
+                                        image,
+                                        fit: BoxFit.cover,
+                                        errorBuilder: (_, __, ___) => Container(
+                                          color: GatherTheme.primarySoft,
+                                          child: const Icon(
+                                            Icons.image_outlined,
+                                            color: GatherTheme.primary,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                    Positioned(
+                                      top: 4,
+                                      right: 4,
+                                      child: GestureDetector(
+                                        onTap: () {
+                                          setState(() {
+                                            _pickedImages.removeAt(index);
+                                          });
+                                        },
+                                        child: Container(
+                                          padding: const EdgeInsets.all(4),
+                                          decoration: const BoxDecoration(
+                                            color: Colors.black54,
+                                            shape: BoxShape.circle,
+                                          ),
+                                          child: const Icon(
+                                            Icons.close,
+                                            size: 14,
+                                            color: Colors.white,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                );
+                              },
+                            )
+                          : const Center(
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    Icons.add_photo_alternate_outlined,
+                                    color: GatherTheme.textMuted,
+                                    size: 28,
+                                  ),
+                                  SizedBox(height: 6),
+                                  Text(
+                                    'No images selected',
+                                    style: TextStyle(
+                                      color: GatherTheme.textSecondary,
+                                      fontSize: 13,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                    ),
+                    const SizedBox(height: 18),
+                    const Text(
+                      'Voice Note (Optional)',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                        color: GatherTheme.textPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    VoiceRecorder(
+                        onSavedAudioFilePath: _updateSavedAudioFilePath),
+                    const SizedBox(height: 18),
+                    const Text(
+                      'Details',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                        color: GatherTheme.textPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    TextField(
+                      controller: hazardDescriptionController,
+                      maxLines: 4,
+                      minLines: 3,
+                      keyboardType: TextInputType.multiline,
+                      decoration: const InputDecoration(
+                        hintText: 'Short description of hazard',
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 22),
+              GatherPrimaryButton(
+                key: const Key('submit-report'),
+                text: 'Submit',
+                isLoading: _isSubmitting,
+                onPressed: () async {
+                  if ((hazardDataWriteModel.hazardType ?? '').isEmpty) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Please select a hazard type first.'),
+                        backgroundColor: GatherTheme.warning,
                       ),
                     );
-                    Navigator.of(context).pop();
-                  } else {
+                    return;
+                  }
+
+                  setState(() => _isSubmitting = true);
+                  try {
+                    hazardDataWriteModel.hazardDescription =
+                        hazardDescriptionController.text;
+                    final hazardId = await databaseProvider
+                        .insertHazardEventDataAndGetHazardId(
+                            hazardDataWriteModel);
+                    final bool ifFilesUploaded =
+                        await databaseProvider.uploadFiles(
+                      hazardId,
+                      _pickedImages,
+                      _savedAudioFilePath,
+                    );
+
+                    if (!mounted) return;
+                    setState(() => _isSubmitting = false);
+                    final navigator = Navigator.of(context);
+
+                    if (ifFilesUploaded) {
+                      await showDialog<String>(
+                        context: context,
+                        builder: (BuildContext dialogContext) => AlertDialog(
+                          icon: const Icon(
+                            Icons.check_circle_rounded,
+                            color: GatherTheme.success,
+                            size: 44,
+                          ),
+                          title: const Text('Data Submitted Successfully'),
+                          actions: <Widget>[
+                            ElevatedButton(
+                              onPressed: () =>
+                                  Navigator.pop(dialogContext, 'OK'),
+                              child: const Text('OK'),
+                            ),
+                          ],
+                        ),
+                      );
+                      if (mounted) navigator.pop();
+                    } else {
+                      await showDialog<String>(
+                        context: context,
+                        builder: (BuildContext dialogContext) => AlertDialog(
+                          title: const Text('Unable to Submit Data'),
+                          actions: <Widget>[
+                            ElevatedButton(
+                              onPressed: () =>
+                                  Navigator.pop(dialogContext, 'Retry'),
+                              child: const Text('Retry'),
+                            ),
+                          ],
+                        ),
+                      );
+                    }
+                  } catch (e) {
+                    if (!mounted) return;
+                    setState(() => _isSubmitting = false);
                     await showDialog<String>(
                       context: context,
-                      builder: (BuildContext context) => AlertDialog(
+                      builder: (BuildContext dialogContext) => AlertDialog(
                         title: const Text('Unable to Submit Data'),
+                        content: Text(e.toString()),
                         actions: <Widget>[
-                          TextButton(
-                            onPressed: () => Navigator.pop(context, 'Retry'),
+                          ElevatedButton(
+                            onPressed: () =>
+                                Navigator.pop(dialogContext, 'Retry'),
                             child: const Text('Retry'),
                           ),
                         ],
@@ -242,32 +410,13 @@ class _EventReportWidgetState extends State<EventReportWidget> {
                     );
                   }
                 },
-                text: 'Submit',
-                options: FFButtonOptions(
-                  width: MediaQuery.sizeOf(context).width * 0.6,
-                  height: 40,
-                  padding: EdgeInsetsDirectional.fromSTEB(24, 0, 24, 0),
-                  iconPadding: EdgeInsetsDirectional.fromSTEB(0, 0, 0, 0),
-                  color: FlutterFlowTheme.of(context).primary,
-                  textStyle: FlutterFlowTheme.of(context).titleMedium,
-                  elevation: 3,
-                  borderSide: BorderSide(
-                    color: Colors.transparent,
-                    width: 1,
-                  ),
-                  borderRadius: BorderRadius.circular(8),
-                ),
               ),
-            ),
-          ],
+              const SizedBox(height: 16),
+            ],
+          ),
+          ),
         ),
       ),
     );
-  }
-
-  @override
-  void dispose() {
-    // _recorder.dispose();
-    super.dispose();
   }
 }

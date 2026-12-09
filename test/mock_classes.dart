@@ -1,16 +1,12 @@
 import 'package:gather/models/hazard_data_model.dart';
 import 'package:gather/models/user_data_model.dart';
 import 'package:gather/providers/auth_provider.dart';
-import 'package:global_configuration/global_configuration.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:mockito/mockito.dart';
 import 'package:gather/providers/datetime_provider.dart'; // Adjust imports
 import 'package:gather/providers/database_provider.dart';
 import 'package:gather/providers/profile_provider.dart';
 import 'package:flutter/material.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
-
-import 'providers/database_provider_test.dart';
 
 class MockDateTimeProvider extends Mock implements DateTimeProvider {
   @override
@@ -55,6 +51,14 @@ class MockDateTimeProvider extends Mock implements DateTimeProvider {
 }
 
 class MockDatabaseProvider extends Mock implements DatabaseProvider {
+  UserDataModel? lastSavedUserData;
+
+  @override
+  List<RecentObservation> get recentObservations => [];
+
+  @override
+  String? get lastError => null;
+
   @override
   Future<bool> insertWeatherData(
       parameter, timeStamp, stationId, parameterValue) async {
@@ -87,7 +91,8 @@ class MockDatabaseProvider extends Mock implements DatabaseProvider {
   }
 
   @override
-  Future<bool> insertUserData(any) async {
+  Future<bool> insertUserData(UserDataModel userDataWriteModel) async {
+    lastSavedUserData = userDataWriteModel;
     return true;
   }
 
@@ -103,7 +108,7 @@ class MockDatabaseProvider extends Mock implements DatabaseProvider {
   }
 }
 
-class MockProfileProvider extends Mock implements ProfileProvider {
+class MockProfileProvider extends ChangeNotifier implements ProfileProvider {
   List _stationIds = [];
   bool _isEditProfileDetails = false;
 
@@ -112,6 +117,17 @@ class MockProfileProvider extends Mock implements ProfileProvider {
 
   @override
   bool get isEditProfileDetails => _isEditProfileDetails;
+
+  @override
+  void setProfileEditFlag(bool isEditProfileDetails) {
+    _isEditProfileDetails = isEditProfileDetails;
+    notifyListeners();
+  }
+
+  @override
+  void setStationIds(List stationIds) {
+    _stationIds = stationIds;
+  }
 
   void setStationIdsForUser(String userId) {
     if (userId == 'testUserId') {
@@ -134,6 +150,7 @@ class MockAuthProvider extends Mock implements SignInProvider {
   bool get isLoggedIn => _isLoggedIn;
 
   // @override
+  @override
   String get phoneNumber => _phoneNumber;
 
   void logIn(String userId) {

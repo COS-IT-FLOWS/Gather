@@ -9,27 +9,49 @@ import 'package:mockito/mockito.dart';
 import 'package:gather/providers/auth_provider.dart';
 import 'package:gather/screens/user_profile_widget.dart';
 
+import 'package:gather/models/user_data_model.dart';
+
 class MockNavigatorObserver extends Mock implements NavigatorObserver {}
 
-class MockSignInProvider extends Mock implements SignInProvider {}
+class MockSignInProvider extends Mock implements SignInProvider {
+  @override
+  String get userId => '';
 
-class MockDatabaseProvider extends Mock implements DatabaseProvider {}
+  @override
+  bool get isLoggedIn => false;
+}
 
-class MockProfileProvider extends Mock implements ProfileProvider {}
+class MockDatabaseProvider extends Mock implements DatabaseProvider {
+  @override
+  Future<UserDataModel> readUserData(userId) async {
+    return UserDataModel(
+      firstName: '',
+      lastName: '',
+      phoneNumber: '',
+      emailAddress: '',
+      occupation: '',
+      userAge: 0,
+      stationIds: [],
+    );
+  }
+}
+
+class MockProfileProvider extends Mock implements ProfileProvider {
+  @override
+  bool get isEditProfileDetails => false;
+}
 
 void main() {
   group('DrawerWidget Tests', () {
     late MockSignInProvider mockSignInProvider;
     late MockDatabaseProvider mockDatabaseProvider;
     late MockProfileProvider mockProfileProvider;
-    late MockNavigatorObserver mockNavigatorObserver;
 
     setUp(() {
-      // Initialize the mock provider and navigator observer
+      // Initialize the mock provider
       mockSignInProvider = MockSignInProvider();
       mockDatabaseProvider = MockDatabaseProvider();
       mockProfileProvider = MockProfileProvider();
-      mockNavigatorObserver = MockNavigatorObserver();
     });
 
     testWidgets('renders correctly', (WidgetTester tester) async {

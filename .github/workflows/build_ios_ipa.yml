@@ -1,0 +1,97 @@
+name: Gather CI & iOS IPA Build
+
+on:
+  push:
+    branches: [main, production, develop, "feature/**"]
+  pull_request:
+    branches: [main, production, develop]
+  workflow_dispatch:
+
+jobs:
+  analyze-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Restore app_settings.json
+        run: |
+          mkdir -p assets/cfg
+          if [ -n "${{ secrets.APP_SETTINGS_JSON }}" ]; then
+            printf '%s' '${{ secrets.APP_SETTINGS_JSON }}' > assets/cfg/app_settings.json
+          else
+            cp assets/cfg/app_settings.default.json assets/cfg/app_settings.json
+          fi
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Analyze code
+        run: flutter analyze --no-fatal-infos
+
+      - name: Run unit & widget tests
+        run: flutter test
+
+  build-ios-ipa:
+    runs-on: macos-15-intel
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Restore app_settings.json
+        run: |
+          mkdir -p assets/cfg
+          if [ -n "${{ secrets.APP_SETTINGS_JSON }}" ]; then
+            printf '%s' '${{ secrets.APP_SETTINGS_JSON }}' > assets/cfg/app_settings.json
+          else
+            cp assets/cfg/app_settings.default.json assets/cfg/app_settings.json
+          fi
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Precache iOS artifacts
+        run: flutter precache --ios
+
+      - name: Install CocoaPods
+        working-directory: ios
+        run: pod install --repo-update
+
+      - name: Build unsigned iOS app
+        run: |
+          flutter build ios --config-only --release --no-codesign
+          xcodebuild -workspace ios/Runner.xcworkspace \
+            -scheme Runner \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            CONFIGURATION_BUILD_DIR="$(pwd)/build/ios/iphoneos" \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO
+          ls -la build/ios/iphoneos/Runner.app
+
+      - name: Package unsigned IPA
+        run: |
+          mkdir -p build/ios/ipa/Payload
+          cp -r build/ios/iphoneos/Runner.app build/ios/ipa/Payload/
+          cd build/ios/ipa
+          zip -r -y Gather-unsigned.ipa Payload
+
+      - name: Upload unsigned IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Gather-unsigned-ipa
+          path: build/ios/ipa/Gather-unsigned.ipa

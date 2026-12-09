@@ -1,4 +1,4 @@
-import 'package:test/test.dart';
+import 'package:flutter_test/flutter_test.dart';
 import 'package:gather/models/user_data_model.dart'; // Adjust the import as necessary
 
 void main() {

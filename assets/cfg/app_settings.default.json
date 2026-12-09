@@ -1,0 +1,46 @@
+{
+    "SUPABASE_URL": "https://vwwzykqgdagcnccwdkdv.supabase.co",
+    "SUPABASE_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ3d3p5a3FnZGFnY25jY3dka2R2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3MDE0MjYxNjYsImV4cCI6MjAxNzAwMjE2Nn0.5kWazXQBl3jgwVYV6tZlASfyIlKl_TDPubmYLKl2iHw",
+    "SUPABASE_GOOGLE_AUTH_WEB_CLIENT_ID": "200748563538-43v45ebaevkuj1sebsnvmdhr0c1rjufh.apps.googleusercontent.com",
+    "DATABASE_CONFIG": {
+        "RAINFALL" : "precipitation_metdata",
+        "RIVER" : "riverlevel_metdata",
+        "GROUNDWATER" : "groundwater_metdata",
+        "TIDAL" : "tidallevel_metdata"
+    },
+    "DISPLAY_NAME_PARAMS": {
+        "RAINFALL" : "Rainfall",
+        "RIVER" : "River Level",
+        "GROUNDWATER" : "Wellwater Level",
+        "TIDAL" : "Tidal Level"
+    },
+    "UNIT_PARAMS": {
+        "RAINFALL" : "mm",
+        "RIVER" : "m",
+        "GROUNDWATER" : "m",
+        "TIDAL" : "m"
+    },
+    "STATION_ID_TEMPLATE": {
+        "RAINFALL" : "CSRF",
+        "RIVER":"CSRV",
+        "GROUNDWATER": "CSGW",
+        "TIDAL": "CSTD"
+    },
+    "HAZARD_TYPES": {
+        "QUESTION": "Select type of hazard event:",
+        "OPTIONS": [
+            {"text": "River Flood", "value": "river_flood"},
+            {"text": "Tidal Flood", "value": "tidal_flood"},
+            {"text": "Flash Flood", "value": "flash_flood"},
+            {"text": "Earthquake", "value": "earthquake"},
+            {"text": "Landslide", "value": "landslide"},
+            {"text": "Fire Hazard", "value": "fire_hazard"},
+            {"text": "Others",  "value": "others"}
+        ]
+    },
+    "CONTACT_US": {
+        "PHONE": "+919074011342",
+        "WHATSAPP": "+918281087368",
+        "EMAIL": "dev.equinoct@gmail.com"
+    }
+}

@@ -1,0 +1,58 @@
+name: Gather Android APK Build
+
+on:
+  push:
+    branches: [main, production, develop, "feature/**"]
+  pull_request:
+    branches: [main, production, develop]
+  workflow_dispatch:
+
+jobs:
+  build-android-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Restore app_settings.json
+        run: |
+          mkdir -p assets/cfg
+          if [ -n "${{ secrets.APP_SETTINGS_JSON }}" ]; then
+            printf '%s' '${{ secrets.APP_SETTINGS_JSON }}' > assets/cfg/app_settings.json
+          else
+            cp assets/cfg/app_settings.default.json assets/cfg/app_settings.json
+          fi
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Analyze code
+        run: flutter analyze --no-fatal-infos
+
+      - name: Run unit & widget tests
+        run: flutter test
+
+      - name: Build release Android APK
+        run: |
+          flutter build apk --release
+          mkdir -p build/android
+          cp build/app/outputs/flutter-apk/app-release.apk build/android/Gather-android.apk
+          ls -la build/android/Gather-android.apk
+
+      - name: Upload Android APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Gather-android-apk
+          path: build/android/Gather-android.apk

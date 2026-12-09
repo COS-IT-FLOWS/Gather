@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:global_configuration/global_configuration.dart';
-import 'package:gather/components/hazard_type_question.dart'; // Adjust the import based on your file structure
-import 'package:global_configuration/global_configuration.dart';
+import 'package:gather/components/hazard_type_question.dart';
 
 void main() {
   late GlobalConfiguration configuration;
@@ -23,15 +22,11 @@ void main() {
   });
 
   testWidgets('displays the question and options', (WidgetTester tester) async {
-    String selectedOption = '';
-
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
           body: HazardTypeQuestion(
-            onOptionSelected: (value) {
-              selectedOption = value;
-            },
+            onOptionSelected: (value) {},
             config: configuration,
           ),
         ),

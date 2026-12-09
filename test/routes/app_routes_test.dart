@@ -10,8 +10,6 @@ import 'package:gather/screens/contact_us_widget.dart';
 import 'package:gather/screens/event_report_widget.dart';
 import 'package:gather/screens/home_page_widget.dart';
 import 'package:gather/screens/notification_widget.dart';
-import 'package:gather/screens/otp_input_widget.dart';
-import 'package:gather/screens/user_profile_widget.dart';
 import 'package:gather/routes/app_routes.dart';
 import 'package:global_configuration/global_configuration.dart';
 import 'package:provider/provider.dart'; // Adjust the import as necessary

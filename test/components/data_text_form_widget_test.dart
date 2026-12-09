@@ -1,12 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:gather/components/data_text_form_widget.dart'; // Adjust the import based on your file structure
 import 'package:gather/providers/auth_provider.dart';
 import 'package:gather/providers/database_provider.dart';
 import 'package:gather/providers/datetime_provider.dart';
 import 'package:gather/providers/profile_provider.dart';
 import 'package:gather/screens/home_page_widget.dart';
-import 'package:mockito/mockito.dart';
 import 'package:provider/provider.dart';
 // import 'package:provider/provider.dart';
 import '../mock_classes.dart'; // Import your mock classes

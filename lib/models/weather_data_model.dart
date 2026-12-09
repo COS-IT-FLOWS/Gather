@@ -1,5 +1,3 @@
-import 'dart:ffi';
-
 class WeatherDataModel {
   final double? precipitationLevel;
   final double? reservoirLevel;

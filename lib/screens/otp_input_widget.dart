@@ -1,18 +1,19 @@
 import 'package:flutter/material.dart';
+import 'package:gather/components/appbar_widget.dart';
 import 'package:gather/providers/auth_provider.dart';
+import 'package:gather/theme/app_theme.dart';
 import 'package:provider/provider.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 
 class OtpInputWidget extends StatefulWidget {
   @override
-  _OtpInputWidgetState createState() => _OtpInputWidgetState();
+  State<OtpInputWidget> createState() => _OtpInputWidgetState();
 }
 
 class _OtpInputWidgetState extends State<OtpInputWidget> {
   final _otpControllers =
       List<TextEditingController>.generate(6, (_) => TextEditingController());
   final _focusNodes = List<FocusNode>.generate(6, (_) => FocusNode());
-  // SignInProvider? _signInProvider;
+  bool _isVerifying = false;
 
   @override
   void dispose() {
@@ -33,52 +34,141 @@ class _OtpInputWidgetState extends State<OtpInputWidget> {
     }
   }
 
-  void _updateOtpValue() async {
-    // if (_signInProvider == null) return;
-    // print(_otpControllers);
-    final otp = _otpControllers.map((controller) => controller.text).join();
-    // print(otp.length);
-    if (otp.length == 6) {
-      await Provider.of<SignInProvider>(context, listen: false).verifyOtp(otp);
-      if (Provider.of<SignInProvider>(context, listen: false).isLoggedIn ??
-          false) {
-        if (!mounted) return;
-        Navigator.pushReplacementNamed(context, '/home');
-      }
+  Future<void> _updateOtpValue() async {
+    final otp = _otpControllers.map((c) => c.text).join();
+    if (otp.length != 6 || _isVerifying) return;
+
+    setState(() => _isVerifying = true);
+    final authProvider = Provider.of<SignInProvider>(context, listen: false);
+    await authProvider.verifyOtp(otp);
+    if (!mounted) return;
+    setState(() => _isVerifying = false);
+
+    if (authProvider.isLoggedIn) {
+      Navigator.pushReplacementNamed(context, '/home');
+    } else if (authProvider.errorMessage != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(authProvider.errorMessage!),
+          backgroundColor: GatherTheme.error,
+        ),
+      );
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final phoneNumber = context.select<SignInProvider, String>(
+      (p) => p.phoneNumber,
+    );
+
     return Scaffold(
-      appBar: AppBar(title: Text('Enter OTP')),
-      body: Center(
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-          children: List<Widget>.generate(6, (index) {
-            return SizedBox(
-              width: 50,
-              child: TextFormField(
-                controller: _otpControllers[index],
-                focusNode: _focusNodes[index],
-                onChanged: (value) {
-                  if (value.length == 1) {
-                    _moveFocus(index, true);
-                  } else if (value.isEmpty) {
-                    _moveFocus(index, false);
-                  }
-                  print(value);
-                  _updateOtpValue();
-                },
-                keyboardType: TextInputType.number,
-                textInputAction: TextInputAction.next,
-                decoration: InputDecoration(
-                  counterText: '',
-                  border: OutlineInputBorder(),
+      backgroundColor: GatherTheme.background,
+      appBar: appBarWidget(context, 'Enter OTP', showNotifications: false),
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 420),
+              child: Container(
+                padding: const EdgeInsets.all(24),
+                decoration: BoxDecoration(
+                  color: GatherTheme.surface,
+                  borderRadius: BorderRadius.circular(24),
+                  border: Border.all(color: GatherTheme.border),
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 60,
+                      height: 60,
+                      decoration: BoxDecoration(
+                        color: GatherTheme.primarySoft,
+                        borderRadius: BorderRadius.circular(18),
+                      ),
+                      child: const Icon(
+                        Icons.sms_outlined,
+                        color: GatherTheme.primary,
+                        size: 30,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    const Text(
+                      'Verify Your Phone',
+                      style: TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.w700,
+                        color: GatherTheme.textPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      phoneNumber.isNotEmpty
+                          ? 'Enter the 6-digit code sent to $phoneNumber'
+                          : 'Enter the 6-digit verification code sent via SMS',
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontSize: 14,
+                        color: GatherTheme.textSecondary,
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: List<Widget>.generate(6, (index) {
+                        return SizedBox(
+                          width: 46,
+                          child: TextFormField(
+                            controller: _otpControllers[index],
+                            focusNode: _focusNodes[index],
+                            textAlign: TextAlign.center,
+                            maxLength: 1,
+                            style: const TextStyle(
+                              fontSize: 20,
+                              fontWeight: FontWeight.w700,
+                              color: GatherTheme.textPrimary,
+                            ),
+                            onChanged: (value) {
+                              if (value.length == 1) {
+                                _moveFocus(index, true);
+                              } else if (value.isEmpty) {
+                                _moveFocus(index, false);
+                              }
+                              _updateOtpValue();
+                            },
+                            keyboardType: TextInputType.number,
+                            textInputAction: index < 5
+                                ? TextInputAction.next
+                                : TextInputAction.done,
+                            decoration: InputDecoration(
+                              counterText: '',
+                              contentPadding:
+                                  const EdgeInsets.symmetric(vertical: 12),
+                              filled: true,
+                              fillColor: GatherTheme.background,
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12),
+                                borderSide:
+                                    const BorderSide(color: GatherTheme.border),
+                              ),
+                            ),
+                          ),
+                        );
+                      }),
+                    ),
+                    const SizedBox(height: 24),
+                    GatherPrimaryButton(
+                      text: 'Verify Code',
+                      isLoading: _isVerifying,
+                      onPressed: _updateOtpValue,
+                    ),
+                  ],
                 ),
               ),
-            );
-          }),
+            ),
+          ),
         ),
       ),
     );

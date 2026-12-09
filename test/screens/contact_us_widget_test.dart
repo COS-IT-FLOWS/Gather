@@ -95,9 +95,8 @@ void main() {
 
     // Wait for the FutureBuilder to complete
     await tester.pumpAndSettle();
-    print(tester.widget(find.byType(String)));
 
     // Verify that the no data message is displayed
-    expect(find.text('data'), findsOneWidget);
+    expect(find.text('No data available'), findsOneWidget);
   });
 }
